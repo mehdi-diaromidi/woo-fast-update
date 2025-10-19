@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Discount calculation
  *
@@ -10,12 +11,13 @@ use Automattic\WooCommerce\Enums\OrderInternalStatus;
 use Automattic\WooCommerce\Utilities\DiscountsUtil;
 use Automattic\WooCommerce\Utilities\NumberUtil;
 
-defined( 'ABSPATH' ) || exit;
+defined('ABSPATH') || exit;
 
 /**
  * Discounts class.
  */
-class WC_Discounts {
+class WC_Discounts
+{
 
 	/**
 	 * Reference to cart or order object.
@@ -44,11 +46,12 @@ class WC_Discounts {
 	 *
 	 * @param WC_Cart|WC_Order $object Cart or order object.
 	 */
-	public function __construct( $object = null ) {
-		if ( is_a( $object, 'WC_Cart' ) ) {
-			$this->set_items_from_cart( $object );
-		} elseif ( is_a( $object, 'WC_Order' ) ) {
-			$this->set_items_from_order( $object );
+	public function __construct($object = null)
+	{
+		if (is_a($object, 'WC_Cart')) {
+			$this->set_items_from_cart($object);
+		} elseif (is_a($object, 'WC_Order')) {
+			$this->set_items_from_order($object);
 		}
 	}
 
@@ -58,10 +61,11 @@ class WC_Discounts {
 	 * @since 3.2.3
 	 * @param array $items Items to set.
 	 */
-	public function set_items( $items ) {
+	public function set_items($items)
+	{
 		$this->items     = $items;
 		$this->discounts = array();
-		uasort( $this->items, array( $this, 'sort_by_price' ) );
+		uasort($this->items, array($this, 'sort_by_price'));
 	}
 
 	/**
@@ -70,27 +74,28 @@ class WC_Discounts {
 	 * @since 3.2.0
 	 * @param WC_Cart $cart Cart object.
 	 */
-	public function set_items_from_cart( $cart ) {
+	public function set_items_from_cart($cart)
+	{
 		$this->items     = array();
 		$this->discounts = array();
 
-		if ( ! is_a( $cart, 'WC_Cart' ) ) {
+		if (! is_a($cart, 'WC_Cart')) {
 			return;
 		}
 
 		$this->object = $cart;
 
-		foreach ( $cart->get_cart() as $key => $cart_item ) {
+		foreach ($cart->get_cart() as $key => $cart_item) {
 			$item                = new stdClass();
 			$item->key           = $key;
 			$item->object        = $cart_item;
 			$item->product       = $cart_item['data'];
 			$item->quantity      = $cart_item['quantity'];
-			$item->price         = wc_add_number_precision_deep( (float) $item->product->get_price() * (float) $item->quantity );
-			$this->items[ $key ] = $item;
+			$item->price         = wc_add_number_precision_deep((float) $item->product->get_price() * (float) $item->quantity);
+			$this->items[$key] = $item;
 		}
 
-		uasort( $this->items, array( $this, 'sort_by_price' ) );
+		uasort($this->items, array($this, 'sort_by_price'));
 	}
 
 	/**
@@ -99,32 +104,33 @@ class WC_Discounts {
 	 * @since 3.2.0
 	 * @param WC_Order $order Order object.
 	 */
-	public function set_items_from_order( $order ) {
+	public function set_items_from_order($order)
+	{
 		$this->items     = array();
 		$this->discounts = array();
 
-		if ( ! is_a( $order, 'WC_Order' ) ) {
+		if (! is_a($order, 'WC_Order')) {
 			return;
 		}
 
 		$this->object = $order;
 
-		foreach ( $order->get_items() as $order_item ) {
+		foreach ($order->get_items() as $order_item) {
 			$item           = new stdClass();
 			$item->key      = $order_item->get_id();
 			$item->object   = $order_item;
 			$item->product  = $order_item->get_product();
 			$item->quantity = $order_item->get_quantity();
-			$item->price    = wc_add_number_precision_deep( $order_item->get_subtotal() );
+			$item->price    = wc_add_number_precision_deep($order_item->get_subtotal());
 
-			if ( $order->get_prices_include_tax() ) {
-				$item->price += wc_add_number_precision_deep( $order_item->get_subtotal_tax() );
+			if ($order->get_prices_include_tax()) {
+				$item->price += wc_add_number_precision_deep($order_item->get_subtotal_tax());
 			}
 
-			$this->items[ $order_item->get_id() ] = $item;
+			$this->items[$order_item->get_id()] = $item;
 		}
 
-		uasort( $this->items, array( $this, 'sort_by_price' ) );
+		uasort($this->items, array($this, 'sort_by_price'));
 	}
 
 	/**
@@ -133,7 +139,8 @@ class WC_Discounts {
 	 * @since  3.3.2
 	 * @return object
 	 */
-	public function get_object() {
+	public function get_object()
+	{
 		return $this->object;
 	}
 
@@ -143,7 +150,8 @@ class WC_Discounts {
 	 * @since  3.2.0
 	 * @return object[]
 	 */
-	public function get_items() {
+	public function get_items()
+	{
 		return $this->items;
 	}
 
@@ -153,8 +161,9 @@ class WC_Discounts {
 	 * @since  3.3.2
 	 * @return object[]
 	 */
-	public function get_items_to_validate() {
-		return apply_filters( 'woocommerce_coupon_get_items_to_validate', $this->get_items(), $this );
+	public function get_items_to_validate()
+	{
+		return apply_filters('woocommerce_coupon_get_items_to_validate', $this->get_items(), $this);
 	}
 
 	/**
@@ -165,9 +174,10 @@ class WC_Discounts {
 	 * @param  bool   $in_cents Should the totals be returned in cents, or without precision.
 	 * @return float
 	 */
-	public function get_discount( $key, $in_cents = false ) {
-		$item_discount_totals = $this->get_discounts_by_item( $in_cents );
-		return isset( $item_discount_totals[ $key ] ) ? $item_discount_totals[ $key ] : 0;
+	public function get_discount($key, $in_cents = false)
+	{
+		$item_discount_totals = $this->get_discounts_by_item($in_cents);
+		return isset($item_discount_totals[$key]) ? $item_discount_totals[$key] : 0;
 	}
 
 	/**
@@ -177,9 +187,10 @@ class WC_Discounts {
 	 * @param  bool $in_cents Should the totals be returned in cents, or without precision.
 	 * @return array
 	 */
-	public function get_discounts( $in_cents = false ) {
+	public function get_discounts($in_cents = false)
+	{
 		$discounts = $this->discounts;
-		return $in_cents ? $discounts : wc_remove_number_precision_deep( $discounts );
+		return $in_cents ? $discounts : wc_remove_number_precision_deep($discounts);
 	}
 
 	/**
@@ -189,17 +200,18 @@ class WC_Discounts {
 	 * @param  bool $in_cents Should the totals be returned in cents, or without precision.
 	 * @return array
 	 */
-	public function get_discounts_by_item( $in_cents = false ) {
+	public function get_discounts_by_item($in_cents = false)
+	{
 		$discounts            = $this->discounts;
-		$item_discount_totals = (array) array_shift( $discounts );
+		$item_discount_totals = (array) array_shift($discounts);
 
-		foreach ( $discounts as $item_discounts ) {
-			foreach ( $item_discounts as $item_key => $item_discount ) {
-				$item_discount_totals[ $item_key ] += $item_discount;
+		foreach ($discounts as $item_discounts) {
+			foreach ($item_discounts as $item_key => $item_discount) {
+				$item_discount_totals[$item_key] += $item_discount;
 			}
 		}
 
-		return $in_cents ? $item_discount_totals : wc_remove_number_precision_deep( $item_discount_totals );
+		return $in_cents ? $item_discount_totals : wc_remove_number_precision_deep($item_discount_totals);
 	}
 
 	/**
@@ -209,10 +221,11 @@ class WC_Discounts {
 	 * @param  bool $in_cents Should the totals be returned in cents, or without precision.
 	 * @return array
 	 */
-	public function get_discounts_by_coupon( $in_cents = false ) {
-		$coupon_discount_totals = array_map( 'array_sum', $this->discounts );
+	public function get_discounts_by_coupon($in_cents = false)
+	{
+		$coupon_discount_totals = array_map('array_sum', $this->discounts);
 
-		return $in_cents ? $coupon_discount_totals : wc_remove_number_precision_deep( $coupon_discount_totals );
+		return $in_cents ? $coupon_discount_totals : wc_remove_number_precision_deep($coupon_discount_totals);
 	}
 
 	/**
@@ -222,8 +235,9 @@ class WC_Discounts {
 	 * @param  object $item Get data for this item.
 	 * @return float
 	 */
-	public function get_discounted_price( $item ) {
-		return wc_remove_number_precision_deep( $this->get_discounted_price_in_cents( $item ) );
+	public function get_discounted_price($item)
+	{
+		return wc_remove_number_precision_deep($this->get_discounted_price_in_cents($item));
 	}
 
 	/**
@@ -233,8 +247,9 @@ class WC_Discounts {
 	 * @param  object $item Get data for this item.
 	 * @return int
 	 */
-	public function get_discounted_price_in_cents( $item ) {
-		return absint( NumberUtil::round( $item->price - $this->get_discount( $item->key, true ) ) );
+	public function get_discounted_price_in_cents($item)
+	{
+		return absint(NumberUtil::round($item->price - $this->get_discount($item->key, true)));
 	}
 
 	/**
@@ -246,37 +261,38 @@ class WC_Discounts {
 	 * @throws Exception Error message when coupon isn't valid.
 	 * @return bool|WP_Error True if applied or WP_Error instance in failure.
 	 */
-	public function apply_coupon( $coupon, $validate = true ) {
-		if ( ! is_a( $coupon, 'WC_Coupon' ) ) {
-			return new WP_Error( 'invalid_coupon', __( 'Invalid coupon', 'woocommerce' ) );
+	public function apply_coupon($coupon, $validate = true)
+	{
+		if (! is_a($coupon, 'WC_Coupon')) {
+			return new WP_Error('invalid_coupon', __('Invalid coupon', 'woocommerce'));
 		}
 
-		$is_coupon_valid = $validate ? $this->is_coupon_valid( $coupon ) : true;
+		$is_coupon_valid = $validate ? $this->is_coupon_valid($coupon) : true;
 
-		if ( is_wp_error( $is_coupon_valid ) ) {
+		if (is_wp_error($is_coupon_valid)) {
 			return $is_coupon_valid;
 		}
 
 		$coupon_code = $coupon->get_code();
-		if ( ! isset( $this->discounts[ $coupon_code ] ) || ! is_array( $this->discounts[ $coupon_code ] ) ) {
-			$this->discounts[ $coupon_code ] = array_fill_keys( array_keys( $this->items ), 0 );
+		if (! isset($this->discounts[$coupon_code]) || ! is_array($this->discounts[$coupon_code])) {
+			$this->discounts[$coupon_code] = array_fill_keys(array_keys($this->items), 0);
 		}
 
-		$items_to_apply = $this->get_items_to_apply_coupon( $coupon );
+		$items_to_apply = $this->get_items_to_apply_coupon($coupon);
 
 		// Core discounts are handled here as of 3.2.
-		switch ( $coupon->get_discount_type() ) {
+		switch ($coupon->get_discount_type()) {
 			case 'percent':
-				$this->apply_coupon_percent( $coupon, $items_to_apply );
+				$this->apply_coupon_percent($coupon, $items_to_apply);
 				break;
 			case 'fixed_product':
-				$this->apply_coupon_fixed_product( $coupon, $items_to_apply );
+				$this->apply_coupon_fixed_product($coupon, $items_to_apply);
 				break;
 			case 'fixed_cart':
-				$this->apply_coupon_fixed_cart( $coupon, $items_to_apply );
+				$this->apply_coupon_fixed_cart($coupon, $items_to_apply);
 				break;
 			default:
-				$this->apply_coupon_custom( $coupon, $items_to_apply );
+				$this->apply_coupon_custom($coupon, $items_to_apply);
 				break;
 		}
 
@@ -291,13 +307,14 @@ class WC_Discounts {
 	 * @param  array $b Second element.
 	 * @return int
 	 */
-	protected function sort_by_price( $a, $b ) {
-		$price_1 = $a->quantity > 1 ? $a->price / $a->quantity : $a->price;
-		$price_2 = $b->quantity > 1 ? $b->price / $b->quantity : $b->price;
-		if ( $price_1 === $price_2 ) {
+	protected function sort_by_price($a, $b)
+	{
+		$price_1 = $a->price * $a->quantity;
+		$price_2 = $b->price * $b->quantity;
+		if ($price_1 === $price_2) {
 			return 0;
 		}
-		return ( $price_1 < $price_2 ) ? 1 : -1;
+		return ($price_1 < $price_2) ? 1 : -1;
 	}
 
 	/**
@@ -308,8 +325,9 @@ class WC_Discounts {
 	 * @param  object $item Get data for this item.
 	 * @return bool
 	 */
-	protected function filter_products_with_price( $item ) {
-		return $this->get_discounted_price_in_cents( $item ) > 0;
+	protected function filter_products_with_price($item)
+	{
+		return $this->get_discounted_price_in_cents($item) > 0;
 	}
 
 	/**
@@ -319,17 +337,18 @@ class WC_Discounts {
 	 * @param  object $coupon Coupon object.
 	 * @return array
 	 */
-	protected function get_items_to_apply_coupon( $coupon ) {
+	protected function get_items_to_apply_coupon($coupon)
+	{
 		$items_to_apply = array();
 
-		foreach ( $this->get_items_to_validate() as $item ) {
+		foreach ($this->get_items_to_validate() as $item) {
 			$item_to_apply = clone $item; // Clone the item so changes to this item do not affect the originals.
 
-			if ( 0 === $this->get_discounted_price_in_cents( $item_to_apply ) || 0 >= $item_to_apply->quantity ) {
+			if (0 === $this->get_discounted_price_in_cents($item_to_apply) || 0 >= $item_to_apply->quantity) {
 				continue;
 			}
 
-			if ( ! $coupon->is_valid_for_product( $item_to_apply->product, $item_to_apply->object ) && ! $coupon->is_valid_for_cart() ) {
+			if (! $coupon->is_valid_for_product($item_to_apply->product, $item_to_apply->object) && ! $coupon->is_valid_for_cart()) {
 				continue;
 			}
 
@@ -348,7 +367,7 @@ class WC_Discounts {
 		 *
 		 * @return array The modified list of items that the coupon should be applied to.
 		 */
-		return apply_filters( 'woocommerce_coupon_get_items_to_apply', $items_to_apply, $coupon, $this );
+		return apply_filters('woocommerce_coupon_get_items_to_apply', $items_to_apply, $coupon, $this);
 	}
 
 	/**
@@ -359,58 +378,59 @@ class WC_Discounts {
 	 * @param  array     $items_to_apply Array of items to apply the coupon to.
 	 * @return int Total discounted.
 	 */
-	protected function apply_coupon_percent( $coupon, $items_to_apply ) {
+	protected function apply_coupon_percent($coupon, $items_to_apply)
+	{
 		$total_discount        = 0;
 		$cart_total            = 0;
 		$limit_usage_qty       = 0;
 		$applied_count         = 0;
 		$adjust_final_discount = true;
 
-		if ( null !== $coupon->get_limit_usage_to_x_items() ) {
+		if (null !== $coupon->get_limit_usage_to_x_items()) {
 			$limit_usage_qty = $coupon->get_limit_usage_to_x_items();
 		}
 
 		$coupon_amount = $coupon->get_amount();
 
-		foreach ( $items_to_apply as $item ) {
+		foreach ($items_to_apply as $item) {
 			// Find out how much price is available to discount for the item.
-			$discounted_price = $this->get_discounted_price_in_cents( $item );
+			$discounted_price = $this->get_discounted_price_in_cents($item);
 
 			// Get the price we actually want to discount, based on settings.
-			$price_to_discount = ( 'yes' === get_option( 'woocommerce_calc_discounts_sequentially', 'no' ) ) ? $discounted_price : NumberUtil::round( $item->price );
+			$price_to_discount = ('yes' === get_option('woocommerce_calc_discounts_sequentially', 'no')) ? $discounted_price : NumberUtil::round($item->price);
 
 			// See how many and what price to apply to.
-			$apply_quantity    = $limit_usage_qty && ( $limit_usage_qty - $applied_count ) < $item->quantity ? $limit_usage_qty - $applied_count : $item->quantity;
-			$apply_quantity    = max( 0, apply_filters( 'woocommerce_coupon_get_apply_quantity', $apply_quantity, $item, $coupon, $this ) );
-			$price_to_discount = ( $price_to_discount / $item->quantity ) * $apply_quantity;
+			$apply_quantity    = $limit_usage_qty && ($limit_usage_qty - $applied_count) < $item->quantity ? $limit_usage_qty - $applied_count : $item->quantity;
+			$apply_quantity    = max(0, apply_filters('woocommerce_coupon_get_apply_quantity', $apply_quantity, $item, $coupon, $this));
+			$price_to_discount = ($price_to_discount / $item->quantity) * $apply_quantity;
 
 			// Run coupon calculations.
-			$discount = floor( $price_to_discount * ( $coupon_amount / 100 ) );
+			$discount = floor($price_to_discount * ($coupon_amount / 100));
 
-			if ( is_a( $this->object, 'WC_Cart' ) && has_filter( 'woocommerce_coupon_get_discount_amount' ) ) {
+			if (is_a($this->object, 'WC_Cart') && has_filter('woocommerce_coupon_get_discount_amount')) {
 				// Send through the legacy filter, but not as cents.
-				$filtered_discount = wc_add_number_precision( apply_filters( 'woocommerce_coupon_get_discount_amount', wc_remove_number_precision( $discount ), wc_remove_number_precision( $price_to_discount ), $item->object, false, $coupon ) );
+				$filtered_discount = wc_add_number_precision(apply_filters('woocommerce_coupon_get_discount_amount', wc_remove_number_precision($discount), wc_remove_number_precision($price_to_discount), $item->object, false, $coupon));
 
-				if ( $filtered_discount !== $discount ) {
+				if ($filtered_discount !== $discount) {
 					$discount              = $filtered_discount;
 					$adjust_final_discount = false;
 				}
 			}
 
-			$discount       = wc_round_discount( min( $discounted_price, $discount ), 0 );
+			$discount       = wc_round_discount(min($discounted_price, $discount), 0);
 			$cart_total     = $cart_total + $price_to_discount;
 			$total_discount = $total_discount + $discount;
 			$applied_count  = $applied_count + $apply_quantity;
 
 			// Store code and discount amount per item.
-			$this->discounts[ $coupon->get_code() ][ $item->key ] += $discount;
+			$this->discounts[$coupon->get_code()][$item->key] += $discount;
 		}
 
 		// Work out how much discount would have been given to the cart as a whole and compare to what was discounted on all line items.
-		$cart_total_discount = wc_round_discount( $cart_total * ( $coupon_amount / 100 ), 0 );
+		$cart_total_discount = wc_round_discount($cart_total * ($coupon_amount / 100), 0);
 
-		if ( $total_discount < $cart_total_discount && $adjust_final_discount ) {
-			$total_discount += $this->apply_coupon_remainder( $coupon, $items_to_apply, $cart_total_discount - $total_discount );
+		if ($total_discount < $cart_total_discount && $adjust_final_discount) {
+			$total_discount += $this->apply_coupon_remainder($coupon, $items_to_apply, $cart_total_discount - $total_discount);
 		}
 
 		return $total_discount;
@@ -425,44 +445,45 @@ class WC_Discounts {
 	 * @param  int       $amount Fixed discount amount to apply in cents. Leave blank to pull from coupon.
 	 * @return int Total discounted.
 	 */
-	protected function apply_coupon_fixed_product( $coupon, $items_to_apply, $amount = null ) {
+	protected function apply_coupon_fixed_product($coupon, $items_to_apply, $amount = null)
+	{
 		$total_discount  = 0;
-		$amount          = $amount ? $amount : wc_add_number_precision( (float) $coupon->get_amount() );
+		$amount          = $amount ? $amount : wc_add_number_precision((float) $coupon->get_amount());
 		$limit_usage_qty = 0;
 		$applied_count   = 0;
 
-		if ( null !== $coupon->get_limit_usage_to_x_items() ) {
+		if (null !== $coupon->get_limit_usage_to_x_items()) {
 			$limit_usage_qty = $coupon->get_limit_usage_to_x_items();
 		}
 
-		foreach ( $items_to_apply as $item ) {
+		foreach ($items_to_apply as $item) {
 			// Find out how much price is available to discount for the item.
-			$discounted_price = $this->get_discounted_price_in_cents( $item );
+			$discounted_price = $this->get_discounted_price_in_cents($item);
 
 			// Get the price we actually want to discount, based on settings.
-			$price_to_discount = ( 'yes' === get_option( 'woocommerce_calc_discounts_sequentially', 'no' ) ) ? $discounted_price : $item->price;
+			$price_to_discount = ('yes' === get_option('woocommerce_calc_discounts_sequentially', 'no')) ? $discounted_price : $item->price;
 
 			// Run coupon calculations.
-			if ( $limit_usage_qty ) {
+			if ($limit_usage_qty) {
 				$apply_quantity = $limit_usage_qty - $applied_count < $item->quantity ? $limit_usage_qty - $applied_count : $item->quantity;
-				$apply_quantity = max( 0, apply_filters( 'woocommerce_coupon_get_apply_quantity', $apply_quantity, $item, $coupon, $this ) );
-				$discount       = min( $amount, $item->price / $item->quantity ) * $apply_quantity;
+				$apply_quantity = max(0, apply_filters('woocommerce_coupon_get_apply_quantity', $apply_quantity, $item, $coupon, $this));
+				$discount       = min($amount, $item->price / $item->quantity) * $apply_quantity;
 			} else {
-				$apply_quantity = apply_filters( 'woocommerce_coupon_get_apply_quantity', $item->quantity, $item, $coupon, $this );
+				$apply_quantity = apply_filters('woocommerce_coupon_get_apply_quantity', $item->quantity, $item, $coupon, $this);
 				$discount       = $amount * $apply_quantity;
 			}
 
-			if ( is_a( $this->object, 'WC_Cart' ) && has_filter( 'woocommerce_coupon_get_discount_amount' ) ) {
+			if (is_a($this->object, 'WC_Cart') && has_filter('woocommerce_coupon_get_discount_amount')) {
 				// Send through the legacy filter, but not as cents.
-				$discount = wc_add_number_precision( apply_filters( 'woocommerce_coupon_get_discount_amount', wc_remove_number_precision( $discount ), wc_remove_number_precision( $price_to_discount ), $item->object, false, $coupon ) );
+				$discount = wc_add_number_precision(apply_filters('woocommerce_coupon_get_discount_amount', wc_remove_number_precision($discount), wc_remove_number_precision($price_to_discount), $item->object, false, $coupon));
 			}
 
-			$discount       = min( $discounted_price, $discount );
+			$discount       = min($discounted_price, $discount);
 			$total_discount = $total_discount + $discount;
 			$applied_count  = $applied_count + $apply_quantity;
 
 			// Store code and discount amount per item.
-			$this->discounts[ $coupon->get_code() ][ $item->key ] += $discount;
+			$this->discounts[$coupon->get_code()][$item->key] += $discount;
 		}
 		return $total_discount;
 	}
@@ -476,33 +497,34 @@ class WC_Discounts {
 	 * @param  int       $amount Fixed discount amount to apply in cents. Leave blank to pull from coupon.
 	 * @return int Total discounted.
 	 */
-	protected function apply_coupon_fixed_cart( $coupon, $items_to_apply, $amount = null ) {
+	protected function apply_coupon_fixed_cart($coupon, $items_to_apply, $amount = null)
+	{
 		$total_discount = 0;
-		$amount         = $amount ? $amount : wc_add_number_precision( (float) $coupon->get_amount() );
-		$items_to_apply = array_filter( $items_to_apply, array( $this, 'filter_products_with_price' ) );
-		$item_count     = array_sum( wp_list_pluck( $items_to_apply, 'quantity' ) );
+		$amount         = $amount ? $amount : wc_add_number_precision((float) $coupon->get_amount());
+		$items_to_apply = array_filter($items_to_apply, array($this, 'filter_products_with_price'));
+		$item_count     = array_sum(wp_list_pluck($items_to_apply, 'quantity'));
 
-		if ( ! $item_count ) {
+		if (! $item_count) {
 			return $total_discount;
 		}
 
-		if ( ! $amount ) {
+		if (! $amount) {
 			// If there is no amount we still send it through so filters are fired.
-			$total_discount = $this->apply_coupon_fixed_product( $coupon, $items_to_apply, 0 );
+			$total_discount = $this->apply_coupon_fixed_product($coupon, $items_to_apply, 0);
 		} else {
-			$per_item_discount = absint( $amount / $item_count ); // round it down to the nearest cent.
+			$per_item_discount = absint($amount / $item_count); // round it down to the nearest cent.
 
-			if ( $per_item_discount > 0 ) {
-				$total_discount = $this->apply_coupon_fixed_product( $coupon, $items_to_apply, $per_item_discount );
+			if ($per_item_discount > 0) {
+				$total_discount = $this->apply_coupon_fixed_product($coupon, $items_to_apply, $per_item_discount);
 
 				/**
 				 * If there is still discount remaining, repeat the process.
 				 */
-				if ( $total_discount > 0 && $total_discount < $amount ) {
-					$total_discount += $this->apply_coupon_fixed_cart( $coupon, $items_to_apply, $amount - $total_discount );
+				if ($total_discount > 0 && $total_discount < $amount) {
+					$total_discount += $this->apply_coupon_fixed_cart($coupon, $items_to_apply, $amount - $total_discount);
 				}
-			} elseif ( $amount > 0 ) {
-				$total_discount += $this->apply_coupon_remainder( $coupon, $items_to_apply, $amount );
+			} elseif ($amount > 0) {
+				$total_discount += $this->apply_coupon_remainder($coupon, $items_to_apply, $amount);
 			}
 		}
 		return $total_discount;
@@ -516,39 +538,40 @@ class WC_Discounts {
 	 * @param  array     $items_to_apply Array of items to apply the coupon to.
 	 * @return int Total discounted.
 	 */
-	protected function apply_coupon_custom( $coupon, $items_to_apply ) {
+	protected function apply_coupon_custom($coupon, $items_to_apply)
+	{
 		$limit_usage_qty = 0;
 		$applied_count   = 0;
 
-		if ( null !== $coupon->get_limit_usage_to_x_items() ) {
+		if (null !== $coupon->get_limit_usage_to_x_items()) {
 			$limit_usage_qty = $coupon->get_limit_usage_to_x_items();
 		}
 
 		// Apply the coupon to each item.
-		foreach ( $items_to_apply as $item ) {
+		foreach ($items_to_apply as $item) {
 			// Find out how much price is available to discount for the item.
-			$discounted_price = $this->get_discounted_price_in_cents( $item );
+			$discounted_price = $this->get_discounted_price_in_cents($item);
 
 			// Get the price we actually want to discount, based on settings.
-			$price_to_discount = wc_remove_number_precision( ( 'yes' === get_option( 'woocommerce_calc_discounts_sequentially', 'no' ) ) ? $discounted_price : $item->price );
+			$price_to_discount = wc_remove_number_precision(('yes' === get_option('woocommerce_calc_discounts_sequentially', 'no')) ? $discounted_price : $item->price);
 
 			// See how many and what price to apply to.
-			$apply_quantity = $limit_usage_qty && ( $limit_usage_qty - $applied_count ) < $item->quantity ? $limit_usage_qty - $applied_count : $item->quantity;
-			$apply_quantity = max( 0, apply_filters( 'woocommerce_coupon_get_apply_quantity', $apply_quantity, $item, $coupon, $this ) );
+			$apply_quantity = $limit_usage_qty && ($limit_usage_qty - $applied_count) < $item->quantity ? $limit_usage_qty - $applied_count : $item->quantity;
+			$apply_quantity = max(0, apply_filters('woocommerce_coupon_get_apply_quantity', $apply_quantity, $item, $coupon, $this));
 
 			// Run coupon calculations.
-			$discount      = wc_add_number_precision( (float) $coupon->get_discount_amount( $price_to_discount / $item->quantity, $item->object, true ) ) * $apply_quantity;
-			$discount      = wc_round_discount( min( $discounted_price, $discount ), 0 );
+			$discount      = wc_add_number_precision((float) $coupon->get_discount_amount($price_to_discount / $item->quantity, $item->object, true)) * $apply_quantity;
+			$discount      = wc_round_discount(min($discounted_price, $discount), 0);
 			$applied_count = $applied_count + $apply_quantity;
 
 			// Store code and discount amount per item.
-			$this->discounts[ $coupon->get_code() ][ $item->key ] += $discount;
+			$this->discounts[$coupon->get_code()][$item->key] += $discount;
 		}
 
 		// Allow post-processing for custom coupon types (e.g. calculating discrepancy, etc).
-		$this->discounts[ $coupon->get_code() ] = apply_filters( 'woocommerce_coupon_custom_discounts_array', $this->discounts[ $coupon->get_code() ], $coupon );
+		$this->discounts[$coupon->get_code()] = apply_filters('woocommerce_coupon_custom_discounts_array', $this->discounts[$coupon->get_code()], $coupon);
 
-		return array_sum( $this->discounts[ $coupon->get_code() ] );
+		return array_sum($this->discounts[$coupon->get_code()]);
 	}
 
 	/**
@@ -561,30 +584,29 @@ class WC_Discounts {
 	 * @param  int       $amount Fixed discount amount to apply.
 	 * @return int Total discounted.
 	 */
-	protected function apply_coupon_remainder( $coupon, $items_to_apply, $amount ) {
+	protected function apply_coupon_remainder($coupon, $items_to_apply, $amount)
+	{
 		$total_discount = 0;
 
-		foreach ( $items_to_apply as $item ) {
-			$quantity = NumberUtil::ceil( $item->quantity );
-
-			for ( $i = 0; $i < $quantity; $i++ ) {
+		foreach ($items_to_apply as $item) {
+			for ($i = 0; $i < $item->quantity; $i++) {
 				// Find out how much price is available to discount for the item.
-				$price_to_discount = $this->get_discounted_price_in_cents( $item );
+				$price_to_discount = $this->get_discounted_price_in_cents($item);
 
 				// Run coupon calculations.
-				$discount = min( $price_to_discount, 1 );
+				$discount = min($price_to_discount, 1);
 
 				// Store totals.
 				$total_discount += $discount;
 
 				// Store code and discount amount per item.
-				$this->discounts[ $coupon->get_code() ][ $item->key ] += $discount;
+				$this->discounts[$coupon->get_code()][$item->key] += $discount;
 
-				if ( $total_discount >= $amount ) {
+				if ($total_discount >= $amount) {
 					break 2;
 				}
 			}
-			if ( $total_discount >= $amount ) {
+			if ($total_discount >= $amount) {
 				break;
 			}
 		}
@@ -602,13 +624,14 @@ class WC_Discounts {
 	 * @param  WC_Coupon $coupon Coupon data.
 	 * @return bool
 	 */
-	protected function validate_coupon_exists( $coupon ) {
-		if ( ( ! $coupon->get_id() && ! $coupon->get_virtual() ) || 'trash' === $coupon->get_status() ) {
+	protected function validate_coupon_exists($coupon)
+	{
+		if ((! $coupon->get_id() && ! $coupon->get_virtual()) || 'trash' === $coupon->get_status()) {
 			throw new Exception(
 				sprintf(
 					/* translators: %s: coupon code */
-					esc_html__( 'Coupon "%s" cannot be applied because it does not exist.', 'woocommerce' ),
-					esc_html( $coupon->get_code() )
+					esc_html__('Coupon "%s" does not exist!', 'woocommerce'),
+					esc_html($coupon->get_code())
 				),
 				105
 			);
@@ -625,31 +648,32 @@ class WC_Discounts {
 	 * @param  WC_Coupon $coupon Coupon data.
 	 * @return bool
 	 */
-	protected function validate_coupon_usage_limit( $coupon ) {
-		if ( ! $coupon->get_usage_limit() ) {
+	protected function validate_coupon_usage_limit($coupon)
+	{
+		if (! $coupon->get_usage_limit()) {
 			return true;
 		}
 		$usage_count           = $coupon->get_usage_count();
 		$data_store            = $coupon->get_data_store();
-		$tentative_usage_count = is_callable( array( $data_store, 'get_tentative_usage_count' ) ) ? $data_store->get_tentative_usage_count( $coupon->get_id() ) : 0;
-		if ( $usage_count + $tentative_usage_count < $coupon->get_usage_limit() ) {
+		$tentative_usage_count = is_callable(array($data_store, 'get_tentative_usage_count')) ? $data_store->get_tentative_usage_count($coupon->get_id()) : 0;
+		if ($usage_count + $tentative_usage_count < $coupon->get_usage_limit()) {
 			// All good.
 			return true;
 		}
 		// Coupon usage limit is reached. Let's show as informative error message as we can.
-		if ( 0 === $tentative_usage_count ) {
+		if (0 === $tentative_usage_count) {
 			// No held coupon, usage limit is indeed reached.
 			$error_code = WC_Coupon::E_WC_COUPON_USAGE_LIMIT_REACHED;
-		} elseif ( is_user_logged_in() ) {
+		} elseif (is_user_logged_in()) {
 			$recent_pending_orders = wc_get_orders(
 				array(
 					'limit'       => 1,
-					'post_status' => array( OrderInternalStatus::FAILED, OrderInternalStatus::PENDING ),
+					'post_status' => array(OrderInternalStatus::FAILED, OrderInternalStatus::PENDING),
 					'customer'    => get_current_user_id(),
 					'return'      => 'ids',
 				)
 			);
-			if ( count( $recent_pending_orders ) > 0 ) {
+			if (count($recent_pending_orders) > 0) {
 				// User logged in and have a pending order, maybe they are trying to use the coupon.
 				$error_code = WC_Coupon::E_WC_COUPON_USAGE_LIMIT_COUPON_STUCK;
 			} else {
@@ -659,7 +683,7 @@ class WC_Discounts {
 			// Maybe this user was trying to use the coupon but got stuck. We can't know for sure (performantly). Show a slightly better error message.
 			$error_code = WC_Coupon::E_WC_COUPON_USAGE_LIMIT_COUPON_STUCK_GUEST;
 		}
-		throw new Exception( $coupon->get_coupon_error( $error_code ), $error_code );
+		throw new Exception($coupon->get_coupon_error($error_code), $error_code);
 	}
 
 	/**
@@ -674,27 +698,28 @@ class WC_Discounts {
 	 * @param  int       $user_id User ID.
 	 * @return bool
 	 */
-	protected function validate_coupon_user_usage_limit( $coupon, $user_id = 0 ) {
-		if ( empty( $user_id ) ) {
-			if ( $this->object instanceof WC_Order ) {
+	protected function validate_coupon_user_usage_limit($coupon, $user_id = 0)
+	{
+		if (empty($user_id)) {
+			if ($this->object instanceof WC_Order) {
 				$user_id = $this->object->get_customer_id();
 			} else {
 				$user_id = get_current_user_id();
 			}
 		}
 
-		if ( $coupon && $user_id && apply_filters( 'woocommerce_coupon_validate_user_usage_limit', $coupon->get_usage_limit_per_user() > 0, $user_id, $coupon, $this ) && $coupon->get_id() && $coupon->get_data_store() ) {
+		if ($coupon && $user_id && apply_filters('woocommerce_coupon_validate_user_usage_limit', $coupon->get_usage_limit_per_user() > 0, $user_id, $coupon, $this) && $coupon->get_id() && $coupon->get_data_store()) {
 			$data_store  = $coupon->get_data_store();
-			$usage_count = $data_store->get_usage_by_user_id( $coupon, $user_id );
-			if ( $usage_count >= $coupon->get_usage_limit_per_user() ) {
-				if ( $data_store->get_tentative_usages_for_user( $coupon->get_id(), array( $user_id ) ) > 0 ) {
-					$error_message = $coupon->get_coupon_error( WC_Coupon::E_WC_COUPON_USAGE_LIMIT_COUPON_STUCK );
+			$usage_count = $data_store->get_usage_by_user_id($coupon, $user_id);
+			if ($usage_count >= $coupon->get_usage_limit_per_user()) {
+				if ($data_store->get_tentative_usages_for_user($coupon->get_id(), array($user_id)) > 0) {
+					$error_message = $coupon->get_coupon_error(WC_Coupon::E_WC_COUPON_USAGE_LIMIT_COUPON_STUCK);
 					$error_code    = WC_Coupon::E_WC_COUPON_USAGE_LIMIT_COUPON_STUCK;
 				} else {
-					$error_message = $coupon->get_coupon_error( WC_Coupon::E_WC_COUPON_USAGE_LIMIT_REACHED );
+					$error_message = $coupon->get_coupon_error(WC_Coupon::E_WC_COUPON_USAGE_LIMIT_REACHED);
 					$error_code    = WC_Coupon::E_WC_COUPON_USAGE_LIMIT_REACHED;
 				}
-				throw new Exception( $error_message, $error_code );
+				throw new Exception($error_message, $error_code);
 			}
 		}
 
@@ -709,13 +734,14 @@ class WC_Discounts {
 	 * @param  WC_Coupon $coupon Coupon data.
 	 * @return bool
 	 */
-	protected function validate_coupon_expiry_date( $coupon ) {
-		if ( $coupon->get_date_expires() && apply_filters( 'woocommerce_coupon_validate_expiry_date', time() > $coupon->get_date_expires()->getTimestamp(), $coupon, $this ) ) {
+	protected function validate_coupon_expiry_date($coupon)
+	{
+		if ($coupon->get_date_expires() && apply_filters('woocommerce_coupon_validate_expiry_date', time() > $coupon->get_date_expires()->getTimestamp(), $coupon, $this)) {
 			throw new Exception(
 				sprintf(
 					/* translators: %s: coupon code */
-					esc_html__( 'Coupon "%s" has expired.', 'woocommerce' ),
-					esc_html( $coupon->get_code() )
+					esc_html__('Coupon "%s" has expired.', 'woocommerce'),
+					esc_html($coupon->get_code())
 				),
 				107
 			);
@@ -732,10 +758,11 @@ class WC_Discounts {
 	 * @param  WC_Coupon $coupon   Coupon data.
 	 * @return bool
 	 */
-	protected function validate_coupon_minimum_amount( $coupon ) {
-		$subtotal = wc_remove_number_precision( $this->get_object_subtotal() );
+	protected function validate_coupon_minimum_amount($coupon)
+	{
+		$subtotal = wc_remove_number_precision($this->get_object_subtotal());
 
-		if ( $coupon->get_minimum_amount() > 0 && apply_filters( 'woocommerce_coupon_validate_minimum_amount', $coupon->get_minimum_amount() > $subtotal, $coupon, $subtotal ) ) {
+		if ($coupon->get_minimum_amount() > 0 && apply_filters('woocommerce_coupon_validate_minimum_amount', $coupon->get_minimum_amount() > $subtotal, $coupon, $subtotal)) {
 			$allowed_tags = array(
 				'span'  => array(
 					'class' => true,
@@ -746,9 +773,9 @@ class WC_Discounts {
 			throw new Exception(
 				sprintf(
 					/* translators: %1$s: coupon code, %2$s: coupon minimum amount */
-					esc_html__( 'The minimum spend for coupon "%1$s" is %2$s.', 'woocommerce' ),
-					esc_html( $coupon->get_code() ),
-					wp_kses( wc_price( $coupon->get_minimum_amount() ), $allowed_tags )
+					esc_html__('حداقل مبلغ خرید برای کوپن «%1$s» برابر با %2$s است.', 'woocommerce'),
+					esc_html($coupon->get_code()),
+					wp_kses(wc_price($coupon->get_minimum_amount()), $allowed_tags)
 				),
 				108
 			);
@@ -765,10 +792,11 @@ class WC_Discounts {
 	 * @param  WC_Coupon $coupon   Coupon data.
 	 * @return bool
 	 */
-	protected function validate_coupon_maximum_amount( $coupon ) {
-		$subtotal = wc_remove_number_precision( $this->get_object_subtotal() );
+	protected function validate_coupon_maximum_amount($coupon)
+	{
+		$subtotal = wc_remove_number_precision($this->get_object_subtotal());
 
-		if ( $coupon->get_maximum_amount() > 0 && apply_filters( 'woocommerce_coupon_validate_maximum_amount', $coupon->get_maximum_amount() < $subtotal, $coupon ) ) {
+		if ($coupon->get_maximum_amount() > 0 && apply_filters('woocommerce_coupon_validate_maximum_amount', $coupon->get_maximum_amount() < $subtotal, $coupon)) {
 			$allowed_tags = array(
 				'span'  => array(
 					'class' => true,
@@ -779,9 +807,9 @@ class WC_Discounts {
 			throw new Exception(
 				sprintf(
 					/* translators: %1$s: coupon code, %2$s: coupon maximum amount */
-					esc_html__( 'The maximum spend for coupon "%1$s" is %2$s.', 'woocommerce' ),
-					esc_html( $coupon->get_code() ),
-					wp_kses( wc_price( $coupon->get_maximum_amount() ), $allowed_tags )
+					esc_html__('The maximum spend for coupon "%1$s" is %2$s.', 'woocommerce'),
+					esc_html($coupon->get_code()),
+					wp_kses(wc_price($coupon->get_maximum_amount()), $allowed_tags)
 				),
 				112
 			);
@@ -798,23 +826,24 @@ class WC_Discounts {
 	 * @param  WC_Coupon $coupon Coupon data.
 	 * @return bool
 	 */
-	protected function validate_coupon_product_ids( $coupon ) {
-		if ( count( $coupon->get_product_ids() ) > 0 ) {
+	protected function validate_coupon_product_ids($coupon)
+	{
+		if (count($coupon->get_product_ids()) > 0) {
 			$valid = false;
 
-			foreach ( $this->get_items_to_validate() as $item ) {
-				if ( $item->product && ( in_array( $item->product->get_id(), $coupon->get_product_ids(), true ) || in_array( $item->product->get_parent_id(), $coupon->get_product_ids(), true ) ) ) {
+			foreach ($this->get_items_to_validate() as $item) {
+				if ($item->product && (in_array($item->product->get_id(), $coupon->get_product_ids(), true) || in_array($item->product->get_parent_id(), $coupon->get_product_ids(), true))) {
 					$valid = true;
 					break;
 				}
 			}
 
-			if ( ! $valid ) {
+			if (! $valid) {
 				throw new Exception(
 					sprintf(
-					/* translators: %s: coupon code */
-						esc_html__( 'Sorry, coupon "%s" is not applicable to selected products.', 'woocommerce' ),
-						esc_html( $coupon->get_code() )
+						/* translators: %s: coupon code */
+						esc_html__('متاسفیم، این کوپن برای محصولات انتخاب‌شده قابل استفاده نیست.', 'woocommerce'),
+						esc_html($coupon->get_code())
 					),
 					109
 				);
@@ -832,34 +861,35 @@ class WC_Discounts {
 	 * @param  WC_Coupon $coupon Coupon data.
 	 * @return bool
 	 */
-	protected function validate_coupon_product_categories( $coupon ) {
-		if ( count( $coupon->get_product_categories() ) > 0 ) {
+	protected function validate_coupon_product_categories($coupon)
+	{
+		if (count($coupon->get_product_categories()) > 0) {
 			$valid = false;
 
-			foreach ( $this->get_items_to_validate() as $item ) {
-				if ( $coupon->get_exclude_sale_items() && $item->product && $item->product->is_on_sale() ) {
+			foreach ($this->get_items_to_validate() as $item) {
+				if ($coupon->get_exclude_sale_items() && $item->product && $item->product->is_on_sale()) {
 					continue;
 				}
 
-				$product_cats = wc_get_product_cat_ids( $item->product->get_id() );
+				$product_cats = wc_get_product_cat_ids($item->product->get_id());
 
-				if ( $item->product->get_parent_id() ) {
-					$product_cats = array_merge( $product_cats, wc_get_product_cat_ids( $item->product->get_parent_id() ) );
+				if ($item->product->get_parent_id()) {
+					$product_cats = array_merge($product_cats, wc_get_product_cat_ids($item->product->get_parent_id()));
 				}
 
 				// If we find an item with a cat in our allowed cat list, the coupon is valid.
-				if ( count( array_intersect( $product_cats, $coupon->get_product_categories() ) ) > 0 ) {
+				if (count(array_intersect($product_cats, $coupon->get_product_categories())) > 0) {
 					$valid = true;
 					break;
 				}
 			}
 
-			if ( ! $valid ) {
+			if (! $valid) {
 				throw new Exception(
 					sprintf(
 						/* translators: %s: coupon code */
-						esc_html__( 'Sorry, coupon "%s" is not applicable to selected products.', 'woocommerce' ),
-						esc_html( $coupon->get_code() )
+						esc_html__('متاسفیم، این کوپن برای محصولات انتخاب‌شده قابل استفاده نیست.', 'woocommerce'),
+						esc_html($coupon->get_code())
 					),
 					109
 				);
@@ -877,23 +907,24 @@ class WC_Discounts {
 	 * @param  WC_Coupon $coupon Coupon data.
 	 * @return bool
 	 */
-	protected function validate_coupon_sale_items( $coupon ) {
-		if ( $coupon->get_exclude_sale_items() ) {
+	protected function validate_coupon_sale_items($coupon)
+	{
+		if ($coupon->get_exclude_sale_items()) {
 			$valid = true;
 
-			foreach ( $this->get_items_to_validate() as $item ) {
-				if ( $item->product && $item->product->is_on_sale() ) {
+			foreach ($this->get_items_to_validate() as $item) {
+				if ($item->product && $item->product->is_on_sale()) {
 					$valid = false;
 					break;
 				}
 			}
 
-			if ( ! $valid ) {
+			if (! $valid) {
 				throw new Exception(
 					sprintf(
 						/* translators: %s: coupon code */
-						esc_html__( 'Sorry, coupon "%s" is not valid for sale items.', 'woocommerce' ),
-						esc_html( $coupon->get_code() )
+						esc_html__('Sorry, coupon "%s" is not valid for sale items.', 'woocommerce'),
+						esc_html($coupon->get_code())
 					),
 					110
 				);
@@ -911,24 +942,25 @@ class WC_Discounts {
 	 * @param  WC_Coupon $coupon Coupon data.
 	 * @return bool
 	 */
-	protected function validate_coupon_excluded_items( $coupon ) {
+	protected function validate_coupon_excluded_items($coupon)
+	{
 		$items = $this->get_items_to_validate();
-		if ( ! empty( $items ) && $coupon->is_type( wc_get_product_coupon_types() ) ) {
+		if (! empty($items) && $coupon->is_type(wc_get_product_coupon_types())) {
 			$valid = false;
 
-			foreach ( $items as $item ) {
-				if ( $item->product && $coupon->is_valid_for_product( $item->product, $item->object ) ) {
+			foreach ($items as $item) {
+				if ($item->product && $coupon->is_valid_for_product($item->product, $item->object)) {
 					$valid = true;
 					break;
 				}
 			}
 
-			if ( ! $valid ) {
+			if (! $valid) {
 				throw new Exception(
 					sprintf(
 						/* translators: %s: coupon code */
-						esc_html__( 'Sorry, coupon "%s" is not applicable to selected products.', 'woocommerce' ),
-						esc_html( $coupon->get_code() )
+						esc_html__('متاسفیم، این کوپن برای محصولات انتخاب‌شده قابل استفاده نیست.', 'woocommerce'),
+						esc_html($coupon->get_code())
 					),
 					109
 				);
@@ -946,11 +978,12 @@ class WC_Discounts {
 	 * @param  WC_Coupon $coupon Coupon data.
 	 * @return bool
 	 */
-	protected function validate_coupon_eligible_items( $coupon ) {
-		if ( ! $coupon->is_type( wc_get_product_coupon_types() ) ) {
-			$this->validate_coupon_sale_items( $coupon );
-			$this->validate_coupon_excluded_product_ids( $coupon );
-			$this->validate_coupon_excluded_product_categories( $coupon );
+	protected function validate_coupon_eligible_items($coupon)
+	{
+		if (! $coupon->is_type(wc_get_product_coupon_types())) {
+			$this->validate_coupon_sale_items($coupon);
+			$this->validate_coupon_excluded_product_ids($coupon);
+			$this->validate_coupon_excluded_product_categories($coupon);
 		}
 
 		return true;
@@ -964,24 +997,25 @@ class WC_Discounts {
 	 * @param  WC_Coupon $coupon Coupon data.
 	 * @return bool
 	 */
-	protected function validate_coupon_excluded_product_ids( $coupon ) {
+	protected function validate_coupon_excluded_product_ids($coupon)
+	{
 		// Exclude Products.
-		if ( count( $coupon->get_excluded_product_ids() ) > 0 ) {
+		if (count($coupon->get_excluded_product_ids()) > 0) {
 			$products = array();
 
-			foreach ( $this->get_items_to_validate() as $item ) {
-				if ( $item->product && in_array( $item->product->get_id(), $coupon->get_excluded_product_ids(), true ) || in_array( $item->product->get_parent_id(), $coupon->get_excluded_product_ids(), true ) ) {
+			foreach ($this->get_items_to_validate() as $item) {
+				if ($item->product && in_array($item->product->get_id(), $coupon->get_excluded_product_ids(), true) || in_array($item->product->get_parent_id(), $coupon->get_excluded_product_ids(), true)) {
 					$products[] = $item->product->get_name();
 				}
 			}
 
-			if ( ! empty( $products ) ) {
+			if (! empty($products)) {
 				throw new Exception(
 					sprintf(
 						/* translators: %1$s: coupon code, %2$s: products list */
-						esc_html__( 'Sorry, coupon "%1$s" is not applicable to the products: %2$s.', 'woocommerce' ),
-						esc_html( $coupon->get_code() ),
-						esc_html( implode( ', ', $products ) )
+						esc_html__('Sorry, coupon "%1$s" is not applicable to the products: %2$s.', 'woocommerce'),
+						esc_html($coupon->get_code()),
+						esc_html(implode(', ', $products))
 					),
 					113
 				);
@@ -999,37 +1033,38 @@ class WC_Discounts {
 	 * @param  WC_Coupon $coupon Coupon data.
 	 * @return bool
 	 */
-	protected function validate_coupon_excluded_product_categories( $coupon ) {
-		if ( count( $coupon->get_excluded_product_categories() ) > 0 ) {
+	protected function validate_coupon_excluded_product_categories($coupon)
+	{
+		if (count($coupon->get_excluded_product_categories()) > 0) {
 			$categories = array();
 
-			foreach ( $this->get_items_to_validate() as $item ) {
-				if ( ! $item->product ) {
+			foreach ($this->get_items_to_validate() as $item) {
+				if (! $item->product) {
 					continue;
 				}
 
-				$product_cats = wc_get_product_cat_ids( $item->product->get_id() );
+				$product_cats = wc_get_product_cat_ids($item->product->get_id());
 
-				if ( $item->product->get_parent_id() ) {
-					$product_cats = array_merge( $product_cats, wc_get_product_cat_ids( $item->product->get_parent_id() ) );
+				if ($item->product->get_parent_id()) {
+					$product_cats = array_merge($product_cats, wc_get_product_cat_ids($item->product->get_parent_id()));
 				}
 
-				$cat_id_list = array_intersect( $product_cats, $coupon->get_excluded_product_categories() );
-				if ( count( $cat_id_list ) > 0 ) {
-					foreach ( $cat_id_list as $cat_id ) {
-						$cat          = get_term( $cat_id, 'product_cat' );
+				$cat_id_list = array_intersect($product_cats, $coupon->get_excluded_product_categories());
+				if (count($cat_id_list) > 0) {
+					foreach ($cat_id_list as $cat_id) {
+						$cat          = get_term($cat_id, 'product_cat');
 						$categories[] = $cat->name;
 					}
 				}
 			}
 
-			if ( ! empty( $categories ) ) {
+			if (! empty($categories)) {
 				throw new Exception(
 					sprintf(
 						/* translators: %1$s: coupon code, %2$s: categories list */
-						esc_html__( 'Sorry, coupon "%1$s" is not applicable to the categories: %2$s.', 'woocommerce' ),
-						esc_html( $coupon->get_code() ),
-						esc_html( implode( ', ', array_unique( $categories ) ) )
+						esc_html__('Sorry, coupon "%1$s" is not applicable to the categories: %2$s.', 'woocommerce'),
+						esc_html($coupon->get_code()),
+						esc_html(implode(', ', array_unique($categories)))
 					),
 					114
 				);
@@ -1047,20 +1082,21 @@ class WC_Discounts {
 	 * @param  WC_Coupon $coupon Coupon data.
 	 * @return bool
 	 */
-	protected function validate_coupon_allowed_emails( $coupon ) {
+	protected function validate_coupon_allowed_emails($coupon)
+	{
 
 		$restrictions = $coupon->get_email_restrictions();
 
-		if ( ! is_array( $restrictions ) || empty( $restrictions ) ) {
+		if (! is_array($restrictions) || empty($restrictions)) {
 			return true;
 		}
 
 		$user         = wp_get_current_user();
-		$check_emails = array( $user->user_email );
+		$check_emails = array($user->user_email);
 
-		if ( $this->object instanceof WC_Cart ) {
+		if ($this->object instanceof WC_Cart) {
 			$check_emails[] = $this->object->get_customer()->get_billing_email();
-		} elseif ( $this->object instanceof WC_Order ) {
+		} elseif ($this->object instanceof WC_Order) {
 			$check_emails[] = $this->object->get_billing_email();
 		}
 
@@ -1076,8 +1112,8 @@ class WC_Discounts {
 			)
 		);
 
-		if ( ! DiscountsUtil::is_coupon_emails_allowed( $check_emails, $restrictions ) ) {
-			throw new Exception( $coupon->get_coupon_error( WC_Coupon::E_WC_COUPON_NOT_YOURS_REMOVED ), WC_Coupon::E_WC_COUPON_NOT_YOURS_REMOVED ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
+		if (! DiscountsUtil::is_coupon_emails_allowed($check_emails, $restrictions)) {
+			throw new Exception($coupon->get_coupon_error(WC_Coupon::E_WC_COUPON_NOT_YOURS_REMOVED), WC_Coupon::E_WC_COUPON_NOT_YOURS_REMOVED); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
 		return true;
@@ -1088,20 +1124,21 @@ class WC_Discounts {
 	 *
 	 * @return int
 	 */
-	protected function get_object_subtotal() {
-		if ( is_a( $this->object, 'WC_Cart' ) ) {
-			return wc_add_number_precision( (float) $this->object->get_displayed_subtotal() );
-		} elseif ( is_a( $this->object, 'WC_Order' ) ) {
-			$subtotal = wc_add_number_precision( (float) $this->object->get_subtotal() );
+	protected function get_object_subtotal()
+	{
+		if (is_a($this->object, 'WC_Cart')) {
+			return wc_add_number_precision((float) $this->object->get_displayed_subtotal());
+		} elseif (is_a($this->object, 'WC_Order')) {
+			$subtotal = wc_add_number_precision((float) $this->object->get_subtotal());
 
-			if ( $this->object->get_prices_include_tax() ) {
+			if ($this->object->get_prices_include_tax()) {
 				// Add tax to tax-exclusive subtotal.
-				$subtotal = $subtotal + wc_add_number_precision( NumberUtil::round( $this->object->get_total_tax(), wc_get_price_decimals() ) );
+				$subtotal = $subtotal + wc_add_number_precision(NumberUtil::round($this->object->get_total_tax(), wc_get_price_decimals()));
 			}
 
 			return $subtotal;
 		} else {
-			return array_sum( wp_list_pluck( $this->items, 'price' ) );
+			return array_sum(wp_list_pluck($this->items, 'price'));
 		}
 	}
 
@@ -1131,24 +1168,25 @@ class WC_Discounts {
 	 * @throws Exception Error message.
 	 * @since  3.2.0
 	 */
-	public function is_coupon_valid( $coupon ) {
+	public function is_coupon_valid($coupon)
+	{
 		try {
-			$this->validate_coupon_exists( $coupon );
-			$this->validate_coupon_usage_limit( $coupon );
-			$this->validate_coupon_user_usage_limit( $coupon );
-			$this->validate_coupon_expiry_date( $coupon );
-			$this->validate_coupon_minimum_amount( $coupon );
-			$this->validate_coupon_maximum_amount( $coupon );
-			$this->validate_coupon_product_ids( $coupon );
-			$this->validate_coupon_product_categories( $coupon );
-			$this->validate_coupon_excluded_items( $coupon );
-			$this->validate_coupon_eligible_items( $coupon );
-			$this->validate_coupon_allowed_emails( $coupon );
+			$this->validate_coupon_exists($coupon);
+			$this->validate_coupon_usage_limit($coupon);
+			$this->validate_coupon_user_usage_limit($coupon);
+			$this->validate_coupon_expiry_date($coupon);
+			$this->validate_coupon_minimum_amount($coupon);
+			$this->validate_coupon_maximum_amount($coupon);
+			$this->validate_coupon_product_ids($coupon);
+			$this->validate_coupon_product_categories($coupon);
+			$this->validate_coupon_excluded_items($coupon);
+			$this->validate_coupon_eligible_items($coupon);
+			$this->validate_coupon_allowed_emails($coupon);
 
-			if ( ! apply_filters( 'woocommerce_coupon_is_valid', true, $coupon, $this ) ) {
-				throw new Exception( __( 'Coupon is not valid.', 'woocommerce' ), WC_Coupon::E_WC_COUPON_INVALID_FILTERED );
+			if (! apply_filters('woocommerce_coupon_is_valid', true, $coupon, $this)) {
+				throw new Exception(__('Coupon is not valid.', 'woocommerce'), WC_Coupon::E_WC_COUPON_INVALID_FILTERED);
 			}
-		} catch ( Exception $e ) {
+		} catch (Exception $e) {
 			/**
 			 * Filter the coupon error message.
 			 *
@@ -1156,15 +1194,15 @@ class WC_Discounts {
 			 * @param int       $error_code    Error code.
 			 * @param WC_Coupon $coupon        Coupon data.
 			 */
-			$message = apply_filters( 'woocommerce_coupon_error', is_numeric( $e->getMessage() ) ? $coupon->get_coupon_error( $e->getMessage() ) : $e->getMessage(), $e->getCode(), $coupon );
+			$message = apply_filters('woocommerce_coupon_error', is_numeric($e->getMessage()) ? $coupon->get_coupon_error($e->getMessage()) : $e->getMessage(), $e->getCode(), $coupon);
 
 			$additional_data = array(
 				'status' => 400,
 			);
 
-			$context_coupon_errors = $coupon->get_context_based_coupon_errors( $e->getCode() );
+			$context_coupon_errors = $coupon->get_context_based_coupon_errors($e->getCode());
 
-			if ( ! empty( $context_coupon_errors ) ) {
+			if (! empty($context_coupon_errors)) {
 				$additional_data['details'] = $context_coupon_errors;
 			}
 

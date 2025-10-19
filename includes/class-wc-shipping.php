@@ -1,4 +1,5 @@
 <?php
+
 /**
  * WooCommerce Shipping
  *
@@ -9,16 +10,16 @@
  */
 
 use Automattic\Jetpack\Constants;
-use Automattic\WooCommerce\StoreApi\Utilities\LocalPickupUtils;
 
-if ( ! defined( 'ABSPATH' ) ) {
+if (! defined('ABSPATH')) {
 	exit;
 }
 
 /**
  * Shipping class.
  */
-class WC_Shipping {
+class WC_Shipping
+{
 
 	/**
 	 * True if shipping is enabled.
@@ -64,8 +65,9 @@ class WC_Shipping {
 	 * @since 2.1
 	 * @return WC_Shipping Main instance
 	 */
-	public static function instance() {
-		if ( is_null( self::$_instance ) ) {
+	public static function instance()
+	{
+		if (is_null(self::$_instance)) {
 			self::$_instance = new self();
 		}
 		return self::$_instance;
@@ -76,8 +78,9 @@ class WC_Shipping {
 	 *
 	 * @since 2.1
 	 */
-	public function __clone() {
-		wc_doing_it_wrong( __FUNCTION__, __( 'Cloning is forbidden.', 'woocommerce' ), '2.1' );
+	public function __clone()
+	{
+		wc_doing_it_wrong(__FUNCTION__, __('Cloning is forbidden.', 'woocommerce'), '2.1');
 	}
 
 	/**
@@ -85,8 +88,9 @@ class WC_Shipping {
 	 *
 	 * @since 2.1
 	 */
-	public function __wakeup() {
-		wc_doing_it_wrong( __FUNCTION__, __( 'Unserializing instances of this class is forbidden.', 'woocommerce' ), '2.1' );
+	public function __wakeup()
+	{
+		wc_doing_it_wrong(__FUNCTION__, __('Unserializing instances of this class is forbidden.', 'woocommerce'), '2.1');
 	}
 
 	/**
@@ -95,12 +99,13 @@ class WC_Shipping {
 	 * @param string $name Property name.
 	 * @return mixed
 	 */
-	public function __get( $name ) {
+	public function __get($name)
+	{
 		// Grab from cart for backwards compatibility with versions prior to 3.2.
-		if ( 'shipping_total' === $name ) {
+		if ('shipping_total' === $name) {
 			return WC()->cart->get_shipping_total();
 		}
-		if ( 'shipping_taxes' === $name ) {
+		if ('shipping_taxes' === $name) {
 			return WC()->cart->get_shipping_taxes();
 		}
 	}
@@ -108,10 +113,11 @@ class WC_Shipping {
 	/**
 	 * Initialize shipping.
 	 */
-	public function __construct() {
+	public function __construct()
+	{
 		$this->enabled = wc_shipping_enabled();
 
-		if ( $this->enabled ) {
+		if ($this->enabled) {
 			$this->init();
 		}
 	}
@@ -119,8 +125,9 @@ class WC_Shipping {
 	/**
 	 * Initialize shipping.
 	 */
-	public function init() {
-		do_action( 'woocommerce_shipping_init' );
+	public function init()
+	{
+		do_action('woocommerce_shipping_init');
 	}
 
 	/**
@@ -128,7 +135,8 @@ class WC_Shipping {
 	 *
 	 * @return array
 	 */
-	public function get_shipping_method_class_names() {
+	public function get_shipping_method_class_names()
+	{
 		// Unique Method ID => Method Class name.
 		$shipping_methods = array(
 			'flat_rate'     => 'WC_Shipping_Flat_Rate',
@@ -137,16 +145,16 @@ class WC_Shipping {
 		);
 
 		// For backwards compatibility with 2.5.x we load any ENABLED legacy shipping methods here.
-		$maybe_load_legacy_methods = array( 'flat_rate', 'free_shipping', 'international_delivery', 'local_delivery', 'local_pickup' );
+		$maybe_load_legacy_methods = array('flat_rate', 'free_shipping', 'international_delivery', 'local_delivery', 'local_pickup');
 
-		foreach ( $maybe_load_legacy_methods as $method ) {
-			$options = get_option( 'woocommerce_' . $method . '_settings' );
-			if ( $options && isset( $options['enabled'] ) && 'yes' === $options['enabled'] ) {
-				$shipping_methods[ 'legacy_' . $method ] = 'WC_Shipping_Legacy_' . $method;
+		foreach ($maybe_load_legacy_methods as $method) {
+			$options = get_option('woocommerce_' . $method . '_settings');
+			if ($options && isset($options['enabled']) && 'yes' === $options['enabled']) {
+				$shipping_methods['legacy_' . $method] = 'WC_Shipping_Legacy_' . $method;
 			}
 		}
 
-		return apply_filters( 'woocommerce_shipping_methods', $shipping_methods );
+		return apply_filters('woocommerce_shipping_methods', $shipping_methods);
 	}
 
 	/**
@@ -156,30 +164,36 @@ class WC_Shipping {
 	 * @param array $package Package information.
 	 * @return WC_Shipping_Method[]
 	 */
-	public function load_shipping_methods( $package = array() ) {
-		if ( ! empty( $package ) ) {
-			$debug_mode             = 'yes' === get_option( 'woocommerce_shipping_debug_mode', 'no' );
-			$shipping_zone          = WC_Shipping_Zones::get_zone_matching_package( $package );
-			$this->shipping_methods = $shipping_zone->get_shipping_methods( true );
+	public function load_shipping_methods($package = array())
+	{
+		if (! empty($package)) {
+			$debug_mode             = 'yes' === get_option('woocommerce_shipping_debug_mode', 'no');
+			$shipping_zone          = WC_Shipping_Zones::get_zone_matching_package($package);
+			$this->shipping_methods = $shipping_zone->get_shipping_methods(true);
 
 			// translators: %s: shipping zone name.
-			$matched_zone_notice = sprintf( __( 'Customer matched zone "%s"', 'woocommerce' ), $shipping_zone->get_zone_name() );
+			// Disabled: $matched_zone_notice = sprintf( __( 'Customer matched zone "%s"', 'woocommerce' ), $shipping_zone->get_zone_name() );
 
 			// Debug output.
-			if ( $debug_mode && ! Constants::is_defined( 'WOOCOMMERCE_CHECKOUT' ) && ! Constants::is_defined( 'WC_DOING_AJAX' ) && ! wc_has_notice( $matched_zone_notice ) ) {
-				wc_add_notice( $matched_zone_notice );
+			// بررسی اینکه متغیر تعریف شده است
+			if (!isset($matched_zone_notice)) {
+				$matched_zone_notice = ''; // یا یک پیام پیش‌فرض دلخواه
+			}
+
+			if ($debug_mode && ! Constants::is_defined('WOOCOMMERCE_CHECKOUT') && ! Constants::is_defined('WC_DOING_AJAX') && ! wc_has_notice($matched_zone_notice)) {
+				// MJ  disabled this // wc_add_notice( $matched_zone_notice );
 			}
 		} else {
 			$this->shipping_methods = array();
 		}
 
 		// For the settings in the backend, and for non-shipping zone methods, we still need to load any registered classes here.
-		foreach ( $this->get_shipping_method_class_names() as $method_id => $method_class ) {
-			$this->register_shipping_method( $method_class );
+		foreach ($this->get_shipping_method_class_names() as $method_id => $method_class) {
+			$this->register_shipping_method($method_class);
 		}
 
 		// Methods can register themselves manually through this hook if necessary.
-		do_action( 'woocommerce_load_shipping_methods', $package );
+		do_action('woocommerce_load_shipping_methods', $package);
 
 		// Return loaded methods.
 		return $this->get_shipping_methods();
@@ -192,23 +206,25 @@ class WC_Shipping {
 	 *
 	 * @return bool|void
 	 */
-	public function register_shipping_method( $method ) {
-		if ( ! is_object( $method ) ) {
-			if ( ! class_exists( $method ) ) {
+	public function register_shipping_method($method)
+	{
+		if (! is_object($method)) {
+			if (! class_exists($method)) {
 				return false;
 			}
 			$method = new $method();
 		}
-		if ( is_null( $this->shipping_methods ) ) {
+		if (is_null($this->shipping_methods)) {
 			$this->shipping_methods = array();
 		}
-		$this->shipping_methods[ $method->id ] = $method;
+		$this->shipping_methods[$method->id] = $method;
 	}
 
 	/**
 	 * Unregister shipping methods.
 	 */
-	public function unregister_shipping_methods() {
+	public function unregister_shipping_methods()
+	{
 		$this->shipping_methods = null;
 	}
 
@@ -217,8 +233,9 @@ class WC_Shipping {
 	 *
 	 * @return WC_Shipping_Method[]
 	 */
-	public function get_shipping_methods() {
-		if ( is_null( $this->shipping_methods ) ) {
+	public function get_shipping_methods()
+	{
+		if (is_null($this->shipping_methods)) {
 			$this->load_shipping_methods();
 		}
 		return $this->shipping_methods;
@@ -229,8 +246,9 @@ class WC_Shipping {
 	 *
 	 * @return array
 	 */
-	public function get_shipping_classes() {
-		if ( empty( $this->shipping_classes ) ) {
+	public function get_shipping_classes()
+	{
+		if (empty($this->shipping_classes)) {
 			$classes                = get_terms(
 				'product_shipping_class',
 				array(
@@ -238,9 +256,9 @@ class WC_Shipping {
 					'orderby'    => 'name',
 				)
 			);
-			$this->shipping_classes = ! is_wp_error( $classes ) ? $classes : array();
+			$this->shipping_classes = ! is_wp_error($classes) ? $classes : array();
 		}
-		return apply_filters( 'woocommerce_get_shipping_classes', $this->shipping_classes );
+		return apply_filters('woocommerce_get_shipping_classes', $this->shipping_classes);
 	}
 
 	/**
@@ -249,16 +267,17 @@ class WC_Shipping {
 	 * @param array $packages multi-dimensional array of cart items to calc shipping for.
 	 * @return array Array of calculated packages.
 	 */
-	public function calculate_shipping( $packages = array() ) {
+	public function calculate_shipping($packages = array())
+	{
 		$this->packages = array();
 
-		if ( ! $this->enabled || empty( $packages ) ) {
+		if (! $this->enabled || empty($packages)) {
 			return array();
 		}
 
 		// Calculate costs for passed packages.
-		foreach ( $packages as $package_key => $package ) {
-			$this->packages[ $package_key ] = $this->calculate_shipping_for_package( $package, $package_key );
+		foreach ($packages as $package_key => $package) {
+			$this->packages[$package_key] = $this->calculate_shipping_for_package($package, $package_key);
 		}
 
 		/**
@@ -272,7 +291,7 @@ class WC_Shipping {
 		 *
 		 * @param array $packages The array of packages after shipping costs are calculated.
 		 */
-		$this->packages = array_filter( (array) apply_filters( 'woocommerce_shipping_packages', $this->packages ) );
+		$this->packages = array_filter((array) apply_filters('woocommerce_shipping_packages', $this->packages));
 
 		return $this->packages;
 	}
@@ -285,14 +304,15 @@ class WC_Shipping {
 	 * @param  array $package Package of cart items.
 	 * @return bool
 	 */
-	public function is_package_shippable( $package ) {
+	public function is_package_shippable($package)
+	{
 		// Packages are shippable until proven otherwise.
-		if ( empty( $package['destination']['country'] ) ) {
+		if (empty($package['destination']['country'])) {
 			return true;
 		}
 
-		$allowed = array_keys( WC()->countries->get_shipping_countries() );
-		return in_array( $package['destination']['country'], $allowed, true );
+		$allowed = array_keys(WC()->countries->get_shipping_countries());
+		return in_array($package['destination']['country'], $allowed, true);
 	}
 
 	/**
@@ -305,41 +325,38 @@ class WC_Shipping {
 	 *
 	 * @return array|bool
 	 */
-	public function calculate_shipping_for_package( $package = array(), $package_key = 0 ) {
+	public function calculate_shipping_for_package($package = array(), $package_key = 0)
+	{
 		// If shipping is disabled or the package is invalid, return false.
-		if ( ! $this->enabled || empty( $package ) ) {
+		if (! $this->enabled || empty($package)) {
 			return false;
 		}
 
 		$package['rates'] = array();
 
-		// If the package is not shippable, e.g. trying to ship to an invalid country, do not calculate rates. We can return
-		// local pickup rates here however since those are not shipped.
-		$is_shippable = $this->is_package_shippable( $package );
+		// If the package is not shippable, e.g. trying to ship to an invalid country, do not calculate rates.
+		if (! $this->is_package_shippable($package)) {
+			return $package;
+		}
 
 		// Check if we need to recalculate shipping for this package.
 		$package_to_hash = $package;
 
 		// Remove data objects so hashes are consistent.
-		foreach ( $package_to_hash['contents'] as $item_id => $item ) {
-			unset( $package_to_hash['contents'][ $item_id ]['data'] );
+		foreach ($package_to_hash['contents'] as $item_id => $item) {
+			unset($package_to_hash['contents'][$item_id]['data']);
 		}
 
 		// Get rates stored in the WC session data for this package.
 		$wc_session_key = 'shipping_for_package_' . $package_key;
-		$stored_rates   = WC()->session->get( $wc_session_key );
+		$stored_rates   = WC()->session->get($wc_session_key);
 
 		// Calculate the hash for this package so we can tell if it's changed since last calculation.
-		$package_hash = 'wc_ship_' . md5( wp_json_encode( $package_to_hash ) . WC_Cache_Helper::get_transient_version( 'shipping' ) );
+		$package_hash = 'wc_ship_' . md5(wp_json_encode($package_to_hash) . WC_Cache_Helper::get_transient_version('shipping'));
 
-		if ( ! is_array( $stored_rates ) || $package_hash !== $stored_rates['package_hash'] || 'yes' === get_option( 'woocommerce_shipping_debug_mode', 'no' ) ) {
-			foreach ( $this->load_shipping_methods( $package ) as $shipping_method ) {
-				// If the package is not shippable and the shipping method does not support local pickup, skip it.
-				if ( ! $is_shippable && ! LocalPickupUtils::is_local_pickup_method( $shipping_method->id ) ) {
-					continue;
-				}
-
-				if ( ! $shipping_method->supports( 'shipping-zones' ) || $shipping_method->get_instance_id() ) {
+		if (! is_array($stored_rates) || $package_hash !== $stored_rates['package_hash'] || 'yes' === get_option('woocommerce_shipping_debug_mode', 'no')) {
+			foreach ($this->load_shipping_methods($package) as $shipping_method) {
+				if (! $shipping_method->supports('shipping-zones') || $shipping_method->get_instance_id()) {
 					/**
 					 * Fires before getting shipping rates for a package.
 					 *
@@ -347,10 +364,10 @@ class WC_Shipping {
 					 * @param array $package Package of cart items.
 					 * @param WC_Shipping_Method $shipping_method Shipping method instance.
 					 */
-					do_action( 'woocommerce_before_get_rates_for_package', $package, $shipping_method );
+					do_action('woocommerce_before_get_rates_for_package', $package, $shipping_method);
 
 					// Use + instead of array_merge to maintain numeric keys.
-					$package['rates'] = $package['rates'] + $shipping_method->get_rates_for_package( $package );
+					$package['rates'] = $package['rates'] + $shipping_method->get_rates_for_package($package);
 
 					/**
 					 * Fires after getting shipping rates for a package.
@@ -359,28 +376,7 @@ class WC_Shipping {
 					 * @param array $package Package of cart items.
 					 * @param WC_Shipping_Method $shipping_method Shipping method instance.
 					 */
-					do_action( 'woocommerce_after_get_rates_for_package', $package, $shipping_method );
-				}
-			}
-
-			// Hide shipping rates when free shipping is available.
-			if ( 'yes' === get_option( 'woocommerce_shipping_hide_rates_when_free', 'no' ) ) {
-				$free_shipping = array();
-				$local_pickup  = array();
-
-				foreach ( $package['rates'] as $rate ) {
-					if ( 'free_shipping' === $rate->method_id ) {
-						$free_shipping[ $rate->id ] = $rate;
-						continue;
-					}
-
-					if ( $this->shipping_methods[ $rate->method_id ]->supports( 'local-pickup' ) || 'local_pickup' === $rate->method_id ) {
-						$local_pickup[ $rate->id ] = $rate;
-					}
-				}
-
-				if ( ! empty( $free_shipping ) ) {
-					$package['rates'] = array_merge( $free_shipping, $local_pickup );
+					do_action('woocommerce_after_get_rates_for_package', $package, $shipping_method);
 				}
 			}
 
@@ -388,17 +384,10 @@ class WC_Shipping {
 			 * Filter the calculated shipping rates.
 			 *
 			 * @see https://gist.github.com/woogists/271654709e1d27648546e83253c1a813 for cache invalidation methods.
-			 * @since 2.0.0
 			 * @param array $package['rates'] Package rates.
 			 * @param array $package Package of cart items.
 			 */
-			$package['rates'] = apply_filters( 'woocommerce_package_rates', $package['rates'], $package );
-
-			// Package rates should be an array, if it was filtered into a non-array, reset it. Don't reset to the
-			// unfiltered value, as e.g. a 3pd could have set it to "false" to remove rates.
-			if ( ! is_array( $package['rates'] ) ) {
-				$package['rates'] = array();
-			}
+			$package['rates'] = apply_filters('woocommerce_package_rates', $package['rates'], $package);
 
 			// Store in session to avoid recalculation.
 			WC()->session->set(
@@ -420,7 +409,8 @@ class WC_Shipping {
 	 *
 	 * @return array
 	 */
-	public function get_packages() {
+	public function get_packages()
+	{
 		return $this->packages;
 	}
 
@@ -429,8 +419,9 @@ class WC_Shipping {
 	 *
 	 * Reset the totals for shipping as a whole.
 	 */
-	public function reset_shipping() {
-		unset( WC()->session->chosen_shipping_methods );
+	public function reset_shipping()
+	{
+		unset(WC()->session->chosen_shipping_methods);
 		$this->packages = array();
 	}
 
@@ -439,8 +430,9 @@ class WC_Shipping {
 	 *
 	 * @deprecated 2.6.0 Was previously used to determine sort order of methods, but this is now controlled by zones and thus unused.
 	 */
-	public function sort_shipping_methods() {
-		wc_deprecated_function( 'sort_shipping_methods', '2.6' );
+	public function sort_shipping_methods()
+	{
+		wc_deprecated_function('sort_shipping_methods', '2.6');
 		return $this->shipping_methods;
 	}
 }

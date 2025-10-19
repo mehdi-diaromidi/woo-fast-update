@@ -1924,6 +1924,24 @@ if ( ! function_exists( 'woocommerce_template_single_add_to_cart' ) ) {
 		}
 	}
 }
+// MD - Variation shipping method
+if (! function_exists('woocommerce_template_variation_shipping_method')) {
+	/**
+	 * Trigger the single product add to cart action.
+	 */
+	function woocommerce_template_variation_shipping_method()
+	{
+		global $product;
+		if ($product instanceof WC_Product) {
+			/**
+			 * Variable products shipping method
+			 *
+			 * @since 1.0.0
+			 */
+			do_action('woocommerce_variation_shipping_method');
+		}
+	}
+}
 if ( ! function_exists( 'woocommerce_simple_add_to_cart' ) ) {
 
 	/**
@@ -1988,6 +2006,38 @@ if ( ! function_exists( 'woocommerce_variable_add_to_cart' ) ) {
 		);
 	}
 }
+// MD - Variation shipping method - START -----------------------------
+if (! function_exists('woocommerce_variation_shipping_method')) {
+
+	/**
+	 * Output the variable product add to cart area.
+	 */
+	function woocommerce_variation_shipping_method()
+	{
+		global $product;
+
+		if (! ($product instanceof WC_Product)) {
+			return;
+		}
+
+		// Enqueue variation scripts.
+		wp_enqueue_script('wc-add-to-cart-variation');
+
+		// Get Available variations?
+		$get_variations = count($product->get_children()) <= apply_filters('woocommerce_ajax_variation_threshold', 30, $product);
+
+		// Load the template.
+		wc_get_template(
+			'single-product/add-to-cart/variation-shipping-method.php',
+			array(
+				'available_variations' => $get_variations ? $product->get_available_variations() : false,
+				'attributes'           => $product->get_variation_attributes(),
+				'selected_attributes'  => $product->get_default_attributes(),
+			)
+		);
+	}
+}
+// MD - Variation shipping method - END -----------------------------
 if ( ! function_exists( 'woocommerce_external_add_to_cart' ) ) {
 
 	/**

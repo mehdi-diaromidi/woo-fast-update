@@ -429,6 +429,35 @@ function wc_get_held_stock_quantity( WC_Product $product, $exclude_order_id = 0 
 }
 
 /**
+ * See how much stock is being held for a specific user and product.
+ *
+ * @since 3.5.0
+ * @param WC_Product $product Product to check.
+ * @param integer    $user_id User ID to check reserved stock for.
+ * @return int|float
+ */
+function wc_get_user_held_stock_quantity( WC_Product $product, $user_id = 0 ) {
+	/**
+	 * Filter: woocommerce_hold_stock_for_checkout
+	 * Allows enable/disable hold stock functionality on checkout.
+	 *
+	 * @since 4.3.0
+	 * @param bool $enabled Default to true if managing stock globally.
+	 */
+	if ( ! apply_filters( 'woocommerce_hold_stock_for_checkout', wc_string_to_bool( get_option( 'woocommerce_manage_stock', 'yes' ) ) ) ) {
+		return 0;
+	}
+
+	// Validate user ID
+	if ( ! $user_id ) {
+		return 0;
+	}
+
+	$reserve_stock = new ReserveStock();
+	return $reserve_stock->get_user_reserved_stock( $product->get_stock_managed_by_id(), $user_id );
+}
+
+/**
  * Hold stock for an order.
  *
  * @throws ReserveStockException If reserve stock fails.
